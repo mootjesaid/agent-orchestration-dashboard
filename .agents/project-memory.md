@@ -203,3 +203,34 @@ Independent native review found a missing PATH verification step, which the T04
 startup instructions now include. Windows acceptance remains open. Q08 uses
 starter sign-in with one explicitly provisioned local account. Registration changes belong in a separate auth task (D18).
 No application code, manifests, lockfiles or auth configuration changed.
+
+## T09 design follow-up (2026-12-07)
+
+On docs/t09-context-design, tasks/T09.md records a proposed pinned-source
+snapshot, scoped discovery and exclusions, manifest revalidation and selective
+research reuse. This is design only. Q07 remains open and native integration
+depends on T07 and the gated T08 workspace handoff. The branch starts from the
+local T04 commit, which has not been pushed because GitHub authentication failed.
+
+## Non-Windows blocker follow-up (2026-12-07)
+
+On macOS, the full PHPUnit suite passed (73 tests, 296 assertions), as did
+PHPStan. Disposable probes showed that an outer Seatbelt policy protected an
+unlisted sibling in a bounded fixture root, and that App Server command
+processes escaped the launcher's group and session. The separately identified
+fixture command group could be stopped, but no complete inventory was proven.
+Keep T02 executor and T07 lifecycle gates closed. See the macOS-only blocker
+follow-up in docs/CAPABILITY-VALIDATION.md. Windows work was deferred by the user.
+
+## T07 and T09 standalone code (2026-12-07)
+
+The user approved implementing the T07 transport adapter and the T09 context
+collector and research cache, in that order. The adapter handles one caller-owned
+connection and preserves its outstanding request on disconnect. The collector
+reads pinned Git objects and exposes a metadata-only context:snapshot Artisan
+command. Research results have immutable database references and per-lookup
+freshness. Native process supervision, live role dispatch, workspace revalidation
+and Q07 retention remain outside these slices. On macOS, 86 PHPUnit tests
+passed with 342 assertions. PHPStan, Pint, formatting and lint passed.
+Independent review findings received focused regression coverage. No package
+changes or Windows work. See tasks/T07.md and tasks/T09.md.

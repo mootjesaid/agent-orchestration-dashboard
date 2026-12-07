@@ -386,3 +386,31 @@ On 2026-12-07 the user requested closure of T02. The five
 Windows and macOS evidence. The tested profiles did not establish the required
 role, read and network isolation or crash recovery guarantees. Executor writes
 remain disabled. No additional probes were run for this closeout.
+
+### macOS-only blocker follow-up (2026-12-07)
+
+The user requested work on the non-Windows blockers. These were disposable
+checks on arm64 macOS 15.2 (24C101) with Codex CLI 0.174.0.
+
+- **Filesystem boundary.** An outer Seatbelt policy denied reads and writes
+  under a disposable parent directory and allowed them in its explicit
+  workspace subdirectory. A workspace read and write succeeded. Direct read,
+  direct write and a symlink read of an unnamed sibling sentinel failed. Host
+  checks confirmed the workspace update and unchanged sibling contents. This
+  was a standalone command probe scoped to the fixture root. It did not
+  exercise App Server, a complete host allowlist or role and plugin controls.
+- **Crash cleanup.** App Server started in a fresh OS session and process group.
+  Its streamed read-only fixture command's shell and child belonged to a
+  separate session and shared a separate process group. Both survived killing
+  App Server and signaling its original process group. An inventory limited
+  to the App Server session did not find either survivor. In a separate run,
+  the harness verified the two observed PIDs and their common group, signaled
+  that group and confirmed both were gone. This only proves cleanup of an
+  already identified fixture group. There is still no trusted inventory of
+  every App Server child across a crash, nor a verified recovery path for
+  an active model turn.
+- **Existing app baseline.** On macOS PHP 8.5.12 with built frontend assets,
+  the complete PHPUnit suite passed with 73 tests and 296 assertions.
+  PHPStan passed after allowing its loopback worker socket.
+
+T02's macOS executor and restart gates remain open. No Windows validation ran.

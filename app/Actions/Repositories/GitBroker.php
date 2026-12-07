@@ -59,6 +59,64 @@ class GitBroker
         return $this->prepareClone($repository, $workspaceRoot, $base, $branch);
     }
 
+    /**
+     * Read exact regular text candidates from an immutable tree without a checkout.
+     *
+     * @param  list<string>  $paths
+     * @return array<string, string|false|null>
+     */
+    public function readRegisteredCommit(string $registration, string $base, array $paths): array
+    {
+        $base = $this->baseHash($base);
+        if (count($paths) > 128) {
+            throw new DomainException('Too many context candidates.');
+        }
+
+        return Cache::lock(self::PREPARATION_LOCK, 120)->block(3, function () use ($registration, $base, $paths): array {
+            $registered = DB::table('registered_repositories')->where('id', $registration)->first();
+            if ($registered === null) {
+                throw new DomainException('Select a registered repository.');
+            }
+            $expected = [(string) $registered->root, (string) $registered->common_directory, (string) $registered->workspace_root];
+            $current = $this->repositoryPaths($expected[0], $expected[2]);
+            if (array_map($this->pathKey(...), $current) !== array_map($this->pathKey(...), $expected)
+                || $this->directoryIdentity($current) !== (string) $registered->directory_identity) {
+                throw new DomainException('A registered directory changed.');
+            }
+            $repository = $current[0];
+            if (trim($this->git($repository, ['rev-parse', '--verify', $base.'^{commit}'])) !== $base) {
+                throw new DomainException('Context requires the exact full ID of a local commit.');
+            }
+
+            $files = [];
+            $totalBytes = 0;
+            $deadline = microtime(true) + 10;
+            foreach ($paths as $path) {
+                if (microtime(true) >= $deadline) {
+                    throw new DomainException('Context collection exceeded its deadline.');
+                }
+                if ($path === '' || strlen($path) > 512 || preg_match('~(?:^|/)(?:\.{1,2}|\.git)(?:/|$)|[\x00-\x1f\\\\:]|^/|//|/$~i', $path)) {
+                    throw new DomainException('Context requires a repository-relative Git path.');
+                }
+                $entry = $this->git($repository, ['ls-tree', '-z', '--full-tree', $base, '--', ':(literal)'.$path]);
+                if (! preg_match('/\A100(?:644|755) blob ([a-f0-9]{40}|[a-f0-9]{64})\t(.*)\x00\z/s', $entry, $matches)
+                    || $matches[2] !== $path) {
+                    $files[$path] = $entry === '' ? null : false;
+
+                    continue;
+                }
+                $size = (int) trim($this->git($repository, ['cat-file', '-s', $matches[1]]));
+                $totalBytes += $size;
+                if ($size > 65_536 || $totalBytes > 524_288) {
+                    throw new DomainException('Context exceeded its text size limit.');
+                }
+                $files[$path] = $this->git($repository, ['cat-file', 'blob', $matches[1]]);
+            }
+
+            return $files;
+        });
+    }
+
     /** @param null|array{string, string, string} $expectedPaths */
     private function prepareClone(string $repository, string $workspaceRoot, string $base, string $branch, ?array $expectedPaths = null, ?string $expectedIdentity = null): string
     {

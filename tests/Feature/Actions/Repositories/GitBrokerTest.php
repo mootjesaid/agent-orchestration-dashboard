@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Actions\Repositories;
 
+use App\Actions\Repositories\CollectContextSnapshot;
 use App\Actions\Repositories\GitBroker;
 use DomainException;
 use Illuminate\Filesystem\Filesystem;
@@ -274,10 +275,101 @@ class GitBrokerTest extends TestCase
         $this->assertSame([], glob($workspaceRoot.'/task-*'));
     }
 
+    public function test_context_uses_pinned_objects_and_invalidates_only_relevant_research_inputs(): void
+    {
+        [$repository, $workspaces, $base] = $this->fixture();
+        $broker = new GitBroker;
+        $registration = $broker->register($repository, $workspaces);
+        $collector = new CollectContextSnapshot($broker);
+        $first = $collector->collect($registration, $base, ['tracked.txt']);
+
+        file_put_contents($repository.'/tracked.txt', 'local edit');
+        file_put_contents($repository.'/AGENTS.md', 'unpinned instructions');
+        $this->assertSame($first, $collector->collect($registration, $base, ['tracked.txt']));
+
+        $this->git($repository, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-m', 'Unrelated revision']);
+        $unrelated = $collector->collect($registration, $this->git($repository, ['rev-parse', 'HEAD']), ['tracked.txt']);
+        $this->assertNotSame($first['digest'], $unrelated['digest']);
+        $this->assertSame($first['research_context_digest'], $unrelated['research_context_digest']);
+
+        $this->git($repository, ['add', '--', 'AGENTS.md']);
+        $this->git($repository, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Add instructions']);
+        $changed = $collector->collect($registration, $this->git($repository, ['rev-parse', 'HEAD']), ['tracked.txt']);
+        $this->assertSame(['AGENTS.md' => 'unpinned instructions'], $changed['instructions']);
+        $this->assertNotSame($first['research_context_digest'], $changed['research_context_digest']);
+    }
+
+    public function test_context_excludes_embedded_credentials_and_link_objects(): void
+    {
+        [$repository, $workspaces] = $this->fixture();
+        $broker = new GitBroker;
+        $registration = $broker->register($repository, $workspaces);
+        $collector = new CollectContextSnapshot($broker);
+        file_put_contents($repository.'/AGENTS.md', '{"api_key":"fixture-should-never-be-captured"}');
+        $this->git($repository, ['add', '--', 'AGENTS.md']);
+        $object = $this->git($repository, ['rev-parse', ':AGENTS.md']);
+        $this->git($repository, ['update-index', '--add', '--cacheinfo', '120000,'.$object.',CLAUDE.md']);
+        $this->git($repository, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Add excluded sources']);
+        $snapshot = $collector->collect($registration, $this->git($repository, ['rev-parse', 'HEAD']), ['tracked.txt']);
+
+        $this->assertFalse($snapshot['manifest']['complete']);
+        $this->assertSame(['source_excluded', 'source_excluded'], $snapshot['manifest']['issues']);
+        $this->assertSame([], $snapshot['instructions']);
+        $this->assertNull($snapshot['research_context_digest']);
+
+        file_put_contents($repository.'/AGENTS.md', '{"\u0061pi_key":"fixture-still-excluded"}');
+        $this->git($repository, ['add', '--', 'AGENTS.md']);
+        $this->git($repository, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Escape credential key']);
+        $snapshot = $collector->collect($registration, $this->git($repository, ['rev-parse', 'HEAD']), ['tracked.txt']);
+
+        $this->assertFalse($snapshot['manifest']['complete']);
+        $this->assertSame([], $snapshot['instructions']);
+
+    }
+
+    public function test_context_command_outputs_manifest_with_nested_override_precedence(): void
+    {
+        [$repository, $workspaces] = $this->fixture();
+        $broker = new GitBroker;
+        $registration = $broker->register($repository, $workspaces);
+        mkdir($repository.'/nested');
+        file_put_contents($repository.'/AGENTS.md', 'root guidance');
+        file_put_contents($repository.'/nested/AGENTS.md', 'superseded guidance');
+        file_put_contents($repository.'/nested/AGENTS.override.md', 'active guidance');
+        file_put_contents($repository.'/nested/example.txt', 'evidence');
+        $this->git($repository, ['add', '--', 'AGENTS.md', 'nested']);
+        $this->git($repository, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Add scope']);
+        $base = $this->git($repository, ['rev-parse', 'HEAD']);
+        $snapshot = (new CollectContextSnapshot($broker))->collect($registration, $base, ['nested/example.txt']);
+        $this->assertSame([
+            'AGENTS.md' => 'root guidance',
+            'nested/AGENTS.override.md' => 'active guidance',
+        ], $snapshot['instructions']);
+        $this->assertTrue($snapshot['manifest']['entries'][1]['superseded']);
+        unset($snapshot['instructions']);
+
+        $this->artisan('context:snapshot', [
+            'registration' => $registration, 'base' => $base, 'files' => ['nested/example.txt'],
+        ])->expectsOutput(json_encode($snapshot, JSON_THROW_ON_ERROR))->assertSuccessful();
+    }
+
+    public function test_context_rejects_an_abbreviated_sha256_commit_id(): void
+    {
+        [$repository, $workspaces, $base] = $this->fixture('sha256');
+        $broker = new GitBroker;
+        $registration = $broker->register($repository, $workspaces);
+        $collector = new CollectContextSnapshot($broker);
+        $this->assertTrue($collector->collect($registration, $base, ['tracked.txt'])['manifest']['complete']);
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('exact full ID');
+        $collector->collect($registration, substr($base, 0, 40), ['tracked.txt']);
+    }
+
     /**
      * @return array{string, string, string}
      */
-    private function fixture(): array
+    private function fixture(string $objectFormat = 'sha1'): array
     {
         $root = sys_get_temp_dir().DIRECTORY_SEPARATOR.'git-broker-test-'.Str::uuid();
         mkdir($root, 0700);
@@ -286,7 +378,7 @@ class GitBrokerTest extends TestCase
         $workspaces = $this->fixture.'/workspace space';
         mkdir($repository);
         mkdir($workspaces);
-        $this->git($repository, ['init', '--initial-branch=main']);
+        $this->git($repository, ['init', '--initial-branch=main', '--object-format='.$objectFormat]);
         file_put_contents($repository.'/tracked.txt', "original\n");
         $this->git($repository, ['add', '--', 'tracked.txt']);
         $this->git($repository, ['-c', 'user.name=Broker Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'Fixture base']);
