@@ -1,6 +1,6 @@
 # Project memory
 
-Updated: 2026-11-18. Phase 1 Windows follow-up recorded. Native isolation exit remains blocked. T06 is implemented, independently reviewed and verified.
+Updated: 2026-12-07. T02 investigation closed on main with five final dispositions. Native isolation exit remains blocked. T06 is implemented, independently reviewed and verified.
 
 ## Product
 
@@ -43,8 +43,8 @@ concurrency accounting are proven. Independent top-level sessions remain availab
 Initial documentation research has now been supplemented by approved Windows probes;
 see docs/CAPABILITY-VALIDATION.md. Codex CLI 0.169.0 and generated schemas were measured.
 Basic sandbox and native review checks passed within their limited scope. Full role
-isolation, process recovery and PHP runner checks remain incomplete. No Mac was tested;
-the user explicitly deferred Mac validation. Worktrees are not security sandboxes.
+isolation, process recovery and PHP runner checks remain incomplete. The user lifted the Mac deferral on
+2026-12-07. See the macOS follow-up in docs/CAPABILITY-VALIDATION.md. Worktrees are not security sandboxes.
 Subscription usage is not an exact dollar bill.
 
 ## Navigation and next action
@@ -163,3 +163,28 @@ or superseded commands for reconciliation. A generation can be replaced only
 after trusted process-stop confirmation. T07 owns native process verification and
 wire dispatch. Windows PHP 8.5.12 verification passed Pint, PHPStan and all 62
 Laravel tests with 249 assertions. See tasks/T06.md for review and limitations.
+
+## macOS T02 follow-up (2026-12-07)
+
+The user lifted the macOS deferral and requested this work on main. On arm64
+macOS 15.2 build 24C101 with Codex CLI 0.174.0, the built-in workspace profile
+could write a sibling fixture under the system temp directory. A temporary
+profile with an explicit deny protected that fixture from direct reads and
+writes and a child write through a symlink. Workspace write succeeded, the
+fixture Git config stayed intact, and the tested loopback connection failed
+under Seatbelt. App Server initialized over stdio and exited 0 after idle EOF.
+Full role/tool/MCP coverage, broker integration, broad isolation and active
+lifecycle/recovery remain open. Local PHP is 8.4.12 and Composer dependencies
+are absent. Executor writes remain gated. See docs/CAPABILITY-VALIDATION.md.
+
+## T02 closeout (2026-12-07)
+
+The user directed closure of T02. On main, the investigation is closed with
+failed and inconclusive results. See tasks/T02.md for the five dispositions.
+The trusted Laravel broker and its disposable clone handoff passed on macOS
+PHP 8.5.12. The default macOS PHP remains 8.4.12. Existing Composer dependencies
+were installed from the lock file. The decisive failures were outside-secret
+read and loopback access on Windows, inherited MCP exposure under a shared
+macOS Codex home, and surviving subprocesses after macOS App Server was
+abruptly stopped. The executor gate and native release acceptance remain
+blocked. Later implementation or remediation needs separate scope approval.

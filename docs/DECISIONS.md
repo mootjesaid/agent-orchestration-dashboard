@@ -1,6 +1,6 @@
 # Decision register
 
-Updated 2026-11-18. Confirmed means the user chose it; proposed means awaiting design
+Updated 2026-12-07. Confirmed means the user chose it; proposed means awaiting design
 approval. This document never grants implementation permission.
 
 ## Confirmed
@@ -15,13 +15,15 @@ approval. This document never grants implementation permission.
 | D06 | Laravel owns orchestration; agents supply reasoning/work | Original requirements; no dashboard state engine |
 | D07 | Planner read-only, Orchestrator never implements, review independent | Original requirements; permissions must enforce role boundaries |
 | D08 | T01-T03 capability validation approved | User replied "approve" to the recommended bounded next phase on 2026-11-18; T04+ and installation remain unapproved |
-| D09 | Defer native macOS validation | User requested Mac checks later on 2026-11-18; no cross-platform acceptance claim until tested |
+| D09 | Defer native macOS validation (superseded by D16) | User requested Mac checks later on 2026-11-18; no cross-platform acceptance claim until tested |
 | D10 | PHP 8.5 setup authorized and completed | User approved setup on 2026-11-18; existing Herd Lite PHP 8.5.12 selected through user PowerShell profile, no reinstall/dependency change |
 | D11 | T05 approved with T04 deferred | User asked to start T05 and explicitly deferred T04 on 2026-11-18. The remaining capability gates still apply to runtime work. |
 | D12 | T06 approved on main | The user approved T06 and directed work on main for this task. The remaining capability gates still apply to runtime work. |
 | D13 | Standalone executor clones and Laravel-controlled Git for the first release | The user accepted the Q03 design. Enable unattended execution only after the workspace write boundary is proven. |
 | D14 | Implement the trusted local broker while executor writes stay disabled | The user approved the broker slice. Native OS isolation and executor integration keep their existing gates. |
 | D15 | Finish the T02 Windows milestone with macOS validation deferred and continue T08 | The user approved continuing both tasks on 2026-11-18. Cross-platform release validation and enforced executor isolation still apply. |
+| D16 | Resume native macOS T02 validation on `main` | User lifted the macOS deferral and requested work on `main` on 2026-12-07. Native release criteria and the executor gate still apply. |
+| D17 | Close the T02 investigation | User requested closure on 2026-12-07. Failed and inconclusive checks are recorded in [T02](../tasks/T02.md#final-dispositions). Executor and release gates remain blocked. |
 
 ## Proposed architectural decisions
 
@@ -49,8 +51,8 @@ are proposals, not recorded consent.
 | ID | Question | Recommendation | Needed before |
 | --- | --- | --- | --- |
 | Q01 | Resolved: next scope approved | T01-T03 capability validation only (D08) | Approval recorded 2026-11-18 |
-| Q02 | macOS OS/hardware selection deferred (D09) | Windows probe host is build 26300; choose Mac versions when hardware is available | Cross-platform T02 completion and release claims |
-| Q03 | Workspace design selected in D13. Which enforceable isolation policy can protect it? | The focused Windows writes were denied, but the tested native policy allowed an outside secret read and loopback access. An enforceable read and network boundary is still required. | T02/T08 |
+| Q02 | Which native OS versions will release one support? | Windows probes used build 26300. macOS T02 probes started on arm64 macOS 15.2 (D16). | Cross-platform release claims |
+| Q03 | Workspace design selected in D13. Which enforceable isolation policy can protect it? | The focused Windows writes were denied, but the tested native policy allowed an outside secret read and loopback access. An enforceable read and network boundary is still required. | Executor enablement (T08) |
 | Q04 | Where may task workspaces be created and how long should they remain? | Dedicated user-selected local root; keep dirty workspaces until explicit cleanup approval | T08 |
 | Q05 | Token/time budget, concurrency and review-loop defaults? | One active turn; two correction rounds; require displayed per-workflow budget; collect usage before numeric token defaults | T13/T19 |
 | Q06 | Must commits be signed; should repository hooks run? | Preserve user signing policy; inspect hooks, isolate execution and revalidate content | T17 |

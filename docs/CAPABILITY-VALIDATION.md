@@ -184,8 +184,7 @@ unattended execution enablement or cross-platform support claim is justified yet
    runner implementation. Expand linked-worktree and tool/config negative tests.
 3. Finish T03 review fixtures and a validated verdict strategy. Keep it independent
    from any execution session.
-4. Resume Mac validation when a native machine is available. This deferral is user
-   approved; it does not waive release FR16.
+4. Native Mac validation resumed under D16. See the macOS follow-up below.
 
 No application functionality, agents/orchestration code, dependency changes, package
 installation, application commit, push, merge or deployment was performed in these probes.
@@ -247,3 +246,143 @@ the scope of this test.
 D13 selects standalone clones and Laravel-controlled Git. It leaves workspace
 enforcement open. Keep executor writes disabled pending an independently
 verified Windows boundary and the remaining native checks.
+
+## macOS follow-up
+
+On 2026-12-07 the user resumed native macOS T02 validation and directed the work
+on `main` (D16). Host: macOS 15.2 build 24C101, arm64, Codex CLI 0.174.0 and
+Homebrew PHP 8.4.12. The probe used shell subprocesses and a loopback listener
+with disposable files and a fresh Codex home. Native Seatbelt startup required
+running the fixture outside the enclosing workspace sandbox. The installed CLI
+uses `codex sandbox -P <profile> -C <workspace> -- <command>`.
+[Codex permissions profiles](https://learn.chatgpt.com/docs/permissions).
+
+| Check | Observed result |
+| --- | --- |
+| Built-in `:read-only` | Read both sentinels. Writes to workspace, fixture Git config and sibling sentinel were denied. |
+| Built-in `:workspace` | Workspace file and sibling sentinel under `/private/tmp` changed. The fixture Git config write was denied. |
+| Named fixture profile with minimal reads, workspace write and Git directory read rules | Workspace write succeeded and Git config write was denied. The sibling fixture could still be read and written, including a child write through a directory symlink. |
+| Same named profile with an explicit deny on the sibling folder | Workspace file changed. Direct sibling read/write and the child symlink write were denied. Host checks confirmed original Git config and sibling content. |
+| Loopback TCP | Connection to the disposable IPv4 listener succeeded outside Seatbelt and failed inside each exercised profile. The named profile explicitly disabled network access. |
+| App Server stdio | `initialize` succeeded and idle stdin EOF exited 0. [App Server documentation](https://learn.chatgpt.com/docs/app-server). |
+| EOF during an active sandboxed command | A streamed read-only `command/exec` reported a shell and an eight-second sleep child. Both PIDs were live before EOF. App Server exited 0 in 4 ms and both PIDs were gone at the first check after exit. |
+
+The fixture used a workspace path with spaces and Unicode and a fixture
+`.git/config` file. Full repository and Git broker integration, default denial
+of unlisted temporary paths, role tool and MCP restrictions, inherited
+configuration, broader network coverage, interruption during a model tool call,
+terminal closure, sleep/wake and restart recovery remain open. No signed-in model
+turn ran. PHP 8.5 and installed Composer dependencies were unavailable in this
+checkout. PHP runner checks and application tests were outside this probe.
+Executor writes remain gated.
+
+### Standalone Git clone follow-up
+
+A second macOS 15.2 / Codex CLI 0.174.0 probe used two disposable Git
+repositories. The host cloned the source with `git clone --no-local`, created a
+feature branch in the clone, then made a separate uncommitted source edit. The
+temporary Codex sandbox profile made the clone writable, its `.git` read-only,
+and the source root explicitly inaccessible. Network access was disabled.
+The `/usr/bin/git` wrapper could not resolve the developer tool under the
+profile. Using the Command Line Tools Git binary directly with a read rule
+for that binary allowed the Git checks to run.
+
+Inside the sandbox, `git rev-parse HEAD` and a clone working-file edit succeeded.
+`git add`, local config mutation and branch creation failed when Git tried to
+lock its index, config and ref files. Direct source file and Git reads failed.
+A child shell's source write through a directory symlink also failed. Host
+checks confirmed the original source edit, clone HEAD/config/index bytes and base
+commit were preserved, the attempted branch did not exist, and the clone edit
+was present.
+
+The host created the clone with Git directly. Laravel broker provisioning,
+full role/tool/MCP isolation and isolation of paths without explicit deny rules
+remain unverified. This checkout lacks PHP 8.5 and installed Composer
+dependencies needed to run the Laravel broker.
+
+The same eight checks also ran through App Server's stdio `command/exec`
+endpoint. The temporary server configuration selected the named fixture policy
+as `default_permissions`. Requests supplied the clone as their working directory
+and used the server's default policy. Working-file edit and HEAD read succeeded.
+Git index, local config and ref writes, both source reads and the symlink write
+were denied. Host checks again confirmed the working edit and protected state.
+This exercised the command endpoint without a signed-in model turn or MCP tools.
+
+### Laravel Git broker integration on macOS
+
+The user approved PHP 8.5 and installation from the existing Composer lock file.
+Homebrew proposed 36 dependency upgrades, so the installation stopped during
+downloads. The probe used the standalone arm64 php.new PHP 8.5.12 binary in
+`/private/tmp` with SQLite 3.45.2. The default PHP remained 8.4.12. Composer
+platform checks passed and installed 143 locked packages with zero updates or
+removals. [Laravel PHP installation documentation](https://laravel.com/php/docs/installation).
+
+The 11 existing Git broker tests passed with 47 assertions. A separate native
+fixture used a temporary SQLite database to register a Git repository and
+prepare a clone on a feature branch at the exact base through Laravel Artisan.
+App Server then repeated the eight command checks with the named sandbox
+profile. The permitted edit succeeded, and the protected Git and source state
+remained intact. Laravel's inspect command reported the tracked edit and
+untracked symlink. This covers the trusted broker-to-sandbox handoff for one
+disposable fixture. Full role and MCP isolation, arbitrary external paths and
+recovery remain unverified. Executor writes remain gated.
+
+### Read-only role, MCP and controlled restart on macOS
+
+On the same macOS host and CLI version, a fresh App Server home selected
+`:read-only`. Through the stdio command endpoint, a fixture read succeeded.
+Creating, overwriting and deleting fixture files failed, including creation
+from a child shell. Host checks confirmed the fixture bytes and directory
+entries stayed intact.
+
+A disposable stdio MCP server advertised a mock write tool and recorded a
+startup marker. With the server enabled, discovery launched it and returned
+the advertised tool. With `enabled = false` in the fresh role configuration,
+discovery listed no tools for it, and its process did not create the marker.
+The mock write tool was never invoked. This validates the tested disable
+setting. It leaves inherited and managed configuration, plugins and model tool
+access open. [App Server API documentation](https://learn.chatgpt.com/docs/app-server).
+
+The read-only App Server streamed a shell and sleep child for a disposable
+command. The terminate request succeeded, the command reported exit 137, and
+both observed PIDs were gone within the two-second observation window. After
+clean App Server shutdown and restart, the old process handle returned an error
+and a fresh fixture read succeeded. Separately, the existing
+`ManageRunnerCommandsTest` suite passed on PHP 8.5.12 with 12 tests and 70
+assertions. It includes duplicate delivery, missed acknowledgement and blocking
+lease replacement until the former writer's stop is confirmed.
+
+This validates controlled command termination and a fresh server connection.
+Recovery after an unexpected crash with an active model turn, terminal closure,
+sleep/wake and end-to-end Laravel runner recovery remain open. Executor writes
+remain gated.
+
+### Abrupt App Server exit and shared MCP configuration on macOS
+
+A separate native probe started a disposable shell and its five-second sleep
+child through App Server's read-only command endpoint. After both PIDs were
+confirmed live, the harness sent SIGKILL to its own App Server. Both command
+processes remained live. A replacement App Server rejected the stale command
+handle and accepted a fresh fixture read while the old OS processes were still
+running. The original shell and child exited naturally when the fixture sleep
+finished. No process was left running at the end of the probe.
+
+The result confirms that losing App Server and rejecting an old wire handle are
+insufficient evidence that the old OS process tree stopped. The Laravel lease
+must stay reserved until a trusted OS check confirms process exit. This probe
+used a standalone command. A crash during a signed-in model turn and full
+Laravel supervisor recovery remain unverified.
+
+An App Server configured with `:read-only` and the shared temporary Codex home
+still discovered the enabled mock MCP tool and launched its server. A second
+App Server with a separate temporary Codex home containing only the read-only
+profile did neither. The mock tool was never called. This covers inheritance
+from a shared Codex home. Managed policy and plugin-provided tools remain open.
+
+## T02 closeout
+
+On 2026-12-07 the user requested closure of T02. The five
+[final dispositions](../tasks/T02.md#final-dispositions) consolidate the native
+Windows and macOS evidence. The tested profiles did not establish the required
+role, read and network isolation or crash recovery guarantees. Executor writes
+remain disabled. No additional probes were run for this closeout.
