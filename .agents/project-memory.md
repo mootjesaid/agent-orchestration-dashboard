@@ -234,3 +234,15 @@ and Q07 retention remain outside these slices. On macOS, 86 PHPUnit tests
 passed with 342 assertions. PHPStan, Pint, formatting and lint passed.
 Independent review findings received focused regression coverage. No package
 changes or Windows work. See tasks/T07.md and tasks/T09.md.
+
+## T21 request intake and history slice (2026-12-08)
+
+The user approved bringing forward the standalone dashboard slice. The
+authenticated dashboard saves requests through T05 and lists workflows
+owned by the signed-in user. Detail pages expose immutable revisions and
+audit history. The SQLite ownership migration preserves ownerless legacy
+rows. Cached workflow history is encrypted and cleared on logout. The
+macOS full suite passed (89 tests, 408 assertions), as did PHPStan, Pint,
+frontend build, TypeScript, formatting and lint. Firefox smoke and a
+populated SQLite upgrade and rollback passed. Submission stops at inspecting
+and enqueues no runner work. Full T21 and native release gates remain open.

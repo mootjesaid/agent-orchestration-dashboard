@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->trimStrings(except: [
+            fn (Request $request): bool => $request->isMethod('POST') && $request->is('workflows'),
+        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,

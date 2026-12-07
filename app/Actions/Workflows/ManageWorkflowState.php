@@ -16,7 +16,7 @@ class ManageWorkflowState
     /**
      * Actor and cause are supplied by trusted Laravel callers for attribution.
      */
-    public function create(string $workflowId, string $request, string $actor, string $cause): void
+    public function create(string $workflowId, string $request, string $actor, string $cause, ?int $ownerId = null): void
     {
         $this->validateRequest($request);
 
@@ -26,10 +26,11 @@ class ManageWorkflowState
 
         $workflowId = strtolower($workflowId);
 
-        DB::transaction(function () use ($workflowId, $request, $actor, $cause): void {
+        DB::transaction(function () use ($workflowId, $request, $actor, $cause, $ownerId): void {
             $now = now();
             DB::table('workflows')->insert([
                 'id' => $workflowId,
+                ...($ownerId === null ? [] : ['owner_id' => $ownerId]),
                 'status' => WorkflowStatus::Inspecting->value,
                 'version' => 1,
                 'request_revision' => 1,
