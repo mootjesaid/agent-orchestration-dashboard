@@ -42,17 +42,17 @@ actor, cause, expected state version and event. Terminal states retain evidence.
 
 ## Transition guards
 
-| Boundary | Required checks |
-| --- | --- |
-| Inspecting -> Planning | Requirements/context sufficient; unresolved assumptions listed; tool access is read-only |
-| Evaluating -> Awaiting approval | Plan schema valid, DAG acyclic, criteria testable, risks disclosed, strategy within policy |
-| Awaiting approval -> Ready | User action targets exact plan/context/policy revision; no model-created approval |
-| Ready -> Executing | Approval still valid; base/instructions unchanged; feature branch/workspace verified; permissions, lease and slot available |
-| Executing -> Verifying | Executor finished; all writers stopped/fenced; complete content snapshot captured |
-| Verifying -> Reviewing | Required checks completed and passed on that snapshot; omissions explicitly classified |
-| Reviewing -> completion gate | Independent valid verdict covers snapshot/criteria; all blocking findings resolved |
-| Any -> Committing | Commit policy and applicable human approval satisfied; final snapshot matches; repository lock acquired |
-| Recovering -> active | Actual effects reconciled; no surviving conflicting writer; no stale approvals reused |
+| Boundary                        | Required checks                                                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Inspecting -> Planning          | Requirements/context sufficient; unresolved assumptions listed; tool access is read-only                                    |
+| Evaluating -> Awaiting approval | Plan schema valid, DAG acyclic, criteria testable, risks disclosed, strategy within policy                                  |
+| Awaiting approval -> Ready      | User action targets exact plan/context/policy revision; no model-created approval                                           |
+| Ready -> Executing              | Approval still valid; base/instructions unchanged; feature branch/workspace verified; permissions, lease and slot available |
+| Executing -> Verifying          | Executor finished; all writers stopped/fenced; complete content snapshot captured                                           |
+| Verifying -> Reviewing          | Required checks completed and passed on that snapshot; omissions explicitly classified                                      |
+| Reviewing -> completion gate    | Independent valid verdict covers snapshot/criteria; all blocking findings resolved                                          |
+| Any -> Committing               | Commit policy and applicable human approval satisfied; final snapshot matches; repository lock acquired                     |
+| Recovering -> active            | Actual effects reconciled; no surviving conflicting writer; no stale approvals reused                                       |
 
 ## Clarification and research
 
@@ -152,12 +152,12 @@ does not consume a model slot, but its workspace writer reservation remains unti
 the process is safely paused. Concurrency caps apply across repositories, retries,
 reviews and any future children. No implicit native delegation in MVP.
 
-| Role | Proposed model policy | Effort default |
-| --- | --- | --- |
-| Orchestrator | User-selected capable model available to the signed-in account | medium; high for ambiguous risk decisions |
-| Planner | Capable model for architecture and dependencies | medium; high for complex changes |
-| Executor | Capable coding model; lighter option only for well-bounded work | medium; low for simple edits, high for complex logic |
-| Reviewer | Capable model with independent session and evidence | high for security/architecture; medium for small changes |
+| Role         | Proposed model policy                                           | Effort default                                           |
+| ------------ | --------------------------------------------------------------- | -------------------------------------------------------- |
+| Orchestrator | User-selected capable model available to the signed-in account  | medium; high for ambiguous risk decisions                |
+| Planner      | Capable model for architecture and dependencies                 | medium; high for complex changes                         |
+| Executor     | Capable coding model; lighter option only for well-bounded work | medium; low for simple edits, high for complex logic     |
+| Reviewer     | Capable model with independent session and evidence             | high for security/architecture; medium for small changes |
 
 Discover actual model identifiers and supported effort values; never hardcode an
 unverified model. Show fallback choice for approval when it materially changes budget
@@ -187,11 +187,11 @@ Commit eligibility requires all tasks complete, valid independent pass, all requ
 checks passed, no unresolved blocking findings, unchanged final content, no active
 writers, feature branch identity, safe Git configuration and applicable approval.
 
-| Auto commit | Human-review flag | Result after successful checks/review |
-| --- | --- | --- |
-| OFF | Either | Human review/explicit commit approval required |
-| ON | True at workflow or any task | Human review/explicit commit approval required |
-| ON | False | Laravel may commit only the verified content to the task feature branch |
+| Auto commit | Human-review flag            | Result after successful checks/review                                   |
+| ----------- | ---------------------------- | ----------------------------------------------------------------------- |
+| OFF         | Either                       | Human review/explicit commit approval required                          |
+| ON          | True at workflow or any task | Human review/explicit commit approval required                          |
+| ON          | False                        | Laravel may commit only the verified content to the task feature branch |
 
 Any task flag propagates to final workflow completion. Turning ON mid-workflow does
 not silently authorize an already pending commit; require explicit policy adoption.

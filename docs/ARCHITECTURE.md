@@ -34,19 +34,19 @@ edit code, manufacture user approval or directly invoke unrestricted Git.
 
 ## Proposed components
 
-| Component | Responsibility | Boundary |
-| --- | --- | --- |
-| Workflow actions | Apply one validated command, state transition and audit event | No model call inside an open DB transaction |
-| Orchestrator coordinator | Request and validate AI decisions, provide next permitted actions | Decisions are proposals, never raw executable commands |
-| Context collector | Inspect relevant files/instructions and build a versioned manifest | Read-only; preserve source scope and trust level |
-| Plan service | Validate structured plan, revisions, DAG and approval binding | Immutable approved revision |
-| Policy evaluator | Role permissions, execution/commit eligibility, budgets and overrides | Fail closed; authoritative Laravel checks |
-| Scheduler | Select ready tasks, reserve slots and assign role sessions | MVP one global execution slot; no model-created hidden work |
-| Codex adapter | Normalize pinned protocol requests/events | Only this adapter knows wire field names |
-| Runner | Own stdio, command journal consumption, bounded buffers, deadlines, heartbeats | No workflow policy in the transport loop |
-| Git broker | Validate repository and executor clone identity and execute scoped Git actions | Sole authorized repository-metadata writer |
-| Verification/review services | Run approved checks and validate independent verdicts | Evidence bound to exact content snapshot |
-| Timeline/read models | Paginated projections and reconnect catch-up | UI cannot alter authoritative state |
+| Component                    | Responsibility                                                                 | Boundary                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Workflow actions             | Apply one validated command, state transition and audit event                  | No model call inside an open DB transaction                 |
+| Orchestrator coordinator     | Request and validate AI decisions, provide next permitted actions              | Decisions are proposals, never raw executable commands      |
+| Context collector            | Inspect relevant files/instructions and build a versioned manifest             | Read-only; preserve source scope and trust level            |
+| Plan service                 | Validate structured plan, revisions, DAG and approval binding                  | Immutable approved revision                                 |
+| Policy evaluator             | Role permissions, execution/commit eligibility, budgets and overrides          | Fail closed; authoritative Laravel checks                   |
+| Scheduler                    | Select ready tasks, reserve slots and assign role sessions                     | MVP one global execution slot; no model-created hidden work |
+| Codex adapter                | Normalize pinned protocol requests/events                                      | Only this adapter knows wire field names                    |
+| Runner                       | Own stdio, command journal consumption, bounded buffers, deadlines, heartbeats | No workflow policy in the transport loop                    |
+| Git broker                   | Validate repository and executor clone identity and execute scoped Git actions | Sole authorized repository-metadata writer                  |
+| Verification/review services | Run approved checks and validate independent verdicts                          | Evidence bound to exact content snapshot                    |
+| Timeline/read models         | Paginated projections and reconnect catch-up                                   | UI cannot alter authoritative state                         |
 
 For first-release execution, the Laravel Git broker prepares a standalone clone
 from the approved base with private Git metadata and object storage. The broker
@@ -85,23 +85,23 @@ Select a system service/OS launcher only after T02 demonstrates what is required
 
 These are proposed entities, not migrations or an instruction to generate them now.
 
-| Entity | Key data and relationships |
-| --- | --- |
-| Repository | Canonical root/common Git directory identity, allowed workspace root, base branch, trust and policy revision |
-| Workflow | Repository, request revision, status, state version, active plan, human-review flag, timestamps |
-| ConversationMessage | Workflow, actor, content, clarification/question link, sequence |
-| ContextSnapshot | Repository/base SHA, applicable instruction paths/hashes, relevant file hashes, research references |
-| PlanRevision | Objective, structured payload/schema version, immutable hash, context reference, evaluation result |
-| Approval | Type, actor, target ID/hash, scope, policy revision, decision, expiry/revocation; never a generic boolean |
-| Task / TaskDependency | Approved plan, scope/criteria, status, branch/worktree, dependencies, verification policy |
-| AgentSession / AgentTurn | Role, task, process instance, Codex thread/turn IDs, model/effort, effective permissions and status |
-| RunnerLease / RunnerCommand | Owner/fencing generation, heartbeat/expiry; idempotency key, intended effect, send/ack/reconcile state |
-| PermissionRequest | Scoped wire request, process generation, tool target, decision and resolution status |
-| VerificationRun | Snapshot digest, trusted argv/cwd/environment profile, exit code, duration, log/artifact hash |
-| Review / ReviewFinding | Independent session, evidence digest, verdict, severity, file/line/evidence, resolution |
-| GitOperation | Repository lock/generation, expected HEAD/content, operation intent/result and commit hash |
-| WorkflowEvent / OutboxEntry | Durable event ID, workflow sequence, safe payload, publish state |
-| UsageSnapshot / PolicySetting | Provider usage counters/provenance; versioned limits, defaults and overrides |
+| Entity                        | Key data and relationships                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Repository                    | Canonical root/common Git directory identity, allowed workspace root, base branch, trust and policy revision |
+| Workflow                      | Repository, request revision, status, state version, active plan, human-review flag, timestamps              |
+| ConversationMessage           | Workflow, actor, content, clarification/question link, sequence                                              |
+| ContextSnapshot               | Repository/base SHA, applicable instruction paths/hashes, relevant file hashes, research references          |
+| PlanRevision                  | Objective, structured payload/schema version, immutable hash, context reference, evaluation result           |
+| Approval                      | Type, actor, target ID/hash, scope, policy revision, decision, expiry/revocation; never a generic boolean    |
+| Task / TaskDependency         | Approved plan, scope/criteria, status, branch/worktree, dependencies, verification policy                    |
+| AgentSession / AgentTurn      | Role, task, process instance, Codex thread/turn IDs, model/effort, effective permissions and status          |
+| RunnerLease / RunnerCommand   | Owner/fencing generation, heartbeat/expiry; idempotency key, intended effect, send/ack/reconcile state       |
+| PermissionRequest             | Scoped wire request, process generation, tool target, decision and resolution status                         |
+| VerificationRun               | Snapshot digest, trusted argv/cwd/environment profile, exit code, duration, log/artifact hash                |
+| Review / ReviewFinding        | Independent session, evidence digest, verdict, severity, file/line/evidence, resolution                      |
+| GitOperation                  | Repository lock/generation, expected HEAD/content, operation intent/result and commit hash                   |
+| WorkflowEvent / OutboxEntry   | Durable event ID, workflow sequence, safe payload, publish state                                             |
+| UsageSnapshot / PolicySetting | Provider usage counters/provenance; versioned limits, defaults and overrides                                 |
 
 Use database uniqueness for workflow sequence, command idempotency and task dependency
 pairs; enforce DAG validity in the plan service. Immutable artifacts carry schema and
@@ -147,12 +147,12 @@ HEAD, pending requests and logs. Unknown state requires human intervention.
 
 ## Permissions and trust model
 
-| Role | Project reads | Project writes | Tools / Git |
-| --- | --- | --- | --- |
-| Orchestrator | Relevant context or restricted read tools | Denied | Validated proposals only; no mutation tool surface |
-| Planner | Relevant repository read-only | Denied, including creating planning files | Read-only allowlist; no mutating MCP/plugins/hooks |
-| Executor | Approved context/worktree | Only approved task workspace | Approved test tools; Git mutations brokered; network scoped |
-| Reviewer | Frozen relevant source/diff/evidence | Denied | Read-only review; tests supplied by verification runner |
+| Role         | Project reads                             | Project writes                            | Tools / Git                                                 |
+| ------------ | ----------------------------------------- | ----------------------------------------- | ----------------------------------------------------------- |
+| Orchestrator | Relevant context or restricted read tools | Denied                                    | Validated proposals only; no mutation tool surface          |
+| Planner      | Relevant repository read-only             | Denied, including creating planning files | Read-only allowlist; no mutating MCP/plugins/hooks          |
+| Executor     | Approved context/worktree                 | Only approved task workspace              | Approved test tools; Git mutations brokered; network scoped |
+| Reviewer     | Frozen relevant source/diff/evidence      | Denied                                    | Read-only review; tests supplied by verification runner     |
 
 Never expose raw host execution endpoints to these roles. Explicitly review inherited
 Codex configuration, tools, hooks, skills, MCP servers and credential environment.

@@ -128,19 +128,19 @@ Git through a trusted broker and OS permissions, not shell command string matchi
 
 ## Risk register and required proof
 
-| Risk | Impact | Mitigation / gate |
-| --- | --- | --- |
-| Documentation/binary drift | Invalid calls or unsafe fallback | T01 pins version, generated schema and capability matrix; reject incompatible upgrade |
-| Planner/Orchestrator writes via shell, MCP or child | Violates core role contract | T02 deny tests across tools; disable mutating MCP, plugins and background hooks; fail closed |
+| Risk                                                             | Impact                                 | Mitigation / gate                                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Documentation/binary drift                                       | Invalid calls or unsafe fallback       | T01 pins version, generated schema and capability matrix; reject incompatible upgrade             |
+| Planner/Orchestrator writes via shell, MCP or child              | Violates core role contract            | T02 deny tests across tools; disable mutating MCP, plugins and background hooks; fail closed      |
 | Executor can mutate shared Git metadata or invoke Git over shell | Unauthorized commit/push/branch damage | T02/T08 prove OS restriction and trusted Git broker; no autonomous execution if enforcement fails |
-| Native review output is prose/incomplete | False auto-commit eligibility | T03/T16 validated verdict tied to immutable diff; human review on uncertainty |
-| Lost stdio/process crash/sleep | Duplicate turns or orphan writers | T07/T20 leases, fencing, command journal, reconciliation; never blind retry |
-| Windows pipe/deadline/process-tree behavior differs | Stuck UI, unsafe cleanup | T02/T07 real native tests; interrupt before scoped termination |
-| SQLite contention / queue expiry | Duplicated jobs or dropped events | T05/T06 short writes, constraints, CAS transitions, outbox and deduplication |
-| Untrusted instructions, configs or MCP | Exfiltration/escalation | T02/T09 explicit trust review; minimal environment and tool allowlist |
-| Worktree/base changes after approval | Approved plan no longer applies | T08/T12 recheck revision, base, instructions and scope before execution |
-| Review/test-to-commit race | Commit contains unreviewed content | T17 exclusive writer stop, final content digest and compare before committing |
-| Usage snapshots counted repeatedly | False token/cost totals | T19 reconcile cumulative values; separate estimated money from subscription usage |
+| Native review output is prose/incomplete                         | False auto-commit eligibility          | T03/T16 validated verdict tied to immutable diff; human review on uncertainty                     |
+| Lost stdio/process crash/sleep                                   | Duplicate turns or orphan writers      | T07/T20 leases, fencing, command journal, reconciliation; never blind retry                       |
+| Windows pipe/deadline/process-tree behavior differs              | Stuck UI, unsafe cleanup               | T02/T07 real native tests; interrupt before scoped termination                                    |
+| SQLite contention / queue expiry                                 | Duplicated jobs or dropped events      | T05/T06 short writes, constraints, CAS transitions, outbox and deduplication                      |
+| Untrusted instructions, configs or MCP                           | Exfiltration/escalation                | T02/T09 explicit trust review; minimal environment and tool allowlist                             |
+| Worktree/base changes after approval                             | Approved plan no longer applies        | T08/T12 recheck revision, base, instructions and scope before execution                           |
+| Review/test-to-commit race                                       | Commit contains unreviewed content     | T17 exclusive writer stop, final content digest and compare before committing                     |
+| Usage snapshots counted repeatedly                               | False token/cost totals                | T19 reconcile cumulative values; separate estimated money from subscription usage                 |
 
 ## What this investigation did not establish
 

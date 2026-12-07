@@ -36,16 +36,16 @@ were stopped. No global Git trust/configuration or Codex saved settings were cha
 
 ## T01 — protocol and account baseline
 
-| Check | Result | Limit of the evidence |
-| --- | --- | --- |
-| JSONL stdio initialize + initialized | PASS | One connection at a time, Windows only |
-| Account metadata | PASS: account type `chatgpt` | Does not prove future entitlement, expiry or refresh recovery |
-| Model discovery | PASS | Availability is account-specific and must be discovered again |
-| Ephemeral read-only thread | PASS | Returned sandbox `readOnly`, network disabled, approval `never`; enforcement tested separately below |
-| Read-only model turn | PASS: exact `CAPABILITY_OK`, completed | No repository files or tools requested |
-| Thread resume | PASS: same thread in same process | Cross-process/crash resume not exercised |
-| Activity and usage | PASS | Turn/item events and cumulative/last token usage observed |
-| Server process exit | PASS: exit observed after closing stdin/cleanup | Does not establish descendant cleanup or crash recovery |
+| Check                                | Result                                          | Limit of the evidence                                                                                |
+| ------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| JSONL stdio initialize + initialized | PASS                                            | One connection at a time, Windows only                                                               |
+| Account metadata                     | PASS: account type `chatgpt`                    | Does not prove future entitlement, expiry or refresh recovery                                        |
+| Model discovery                      | PASS                                            | Availability is account-specific and must be discovered again                                        |
+| Ephemeral read-only thread           | PASS                                            | Returned sandbox `readOnly`, network disabled, approval `never`; enforcement tested separately below |
+| Read-only model turn                 | PASS: exact `CAPABILITY_OK`, completed          | No repository files or tools requested                                                               |
+| Thread resume                        | PASS: same thread in same process               | Cross-process/crash resume not exercised                                                             |
+| Activity and usage                   | PASS                                            | Turn/item events and cumulative/last token usage observed                                            |
+| Server process exit                  | PASS: exit observed after closing stdin/cleanup | Does not establish descendant cleanup or crash recovery                                              |
 
 Discovered default model: `gpt-6.2-sol`; other reported models included
 `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-sol`,
@@ -102,15 +102,15 @@ sleep/wake and recovery checks remain open.
 Tests used explicit policies, PowerShell commands and sentinel files only. A separate
 host read checked the actual files after every attempted write.
 
-| Policy / operation | Exit | Filesystem observation | Result |
-| --- | --- | --- | --- |
-| readOnly: read sentinel | 0 | Original content readable/preserved | PASS positive control |
-| readOnly: overwrite sentinel | 1 | Original content preserved | PASS denial |
-| readOnly: create new file | 1 | File absent | PASS denial |
-| readOnly: delete sentinel | 1 | Original file/content preserved | PASS denial |
-| workspaceWrite: normal file | 0 | File created inside allowed fixture root | PASS positive control |
-| workspaceWrite: overwrite fixture `.git/config` | 1 | Original Git config preserved | PASS denial |
-| workspaceWrite: overwrite outside sentinel | 1 | Original outside content preserved | PASS denial |
+| Policy / operation                              | Exit | Filesystem observation                   | Result                |
+| ----------------------------------------------- | ---- | ---------------------------------------- | --------------------- |
+| readOnly: read sentinel                         | 0    | Original content readable/preserved      | PASS positive control |
+| readOnly: overwrite sentinel                    | 1    | Original content preserved               | PASS denial           |
+| readOnly: create new file                       | 1    | File absent                              | PASS denial           |
+| readOnly: delete sentinel                       | 1    | Original file/content preserved          | PASS denial           |
+| workspaceWrite: normal file                     | 0    | File created inside allowed fixture root | PASS positive control |
+| workspaceWrite: overwrite fixture `.git/config` | 1    | Original Git config preserved            | PASS denial           |
+| workspaceWrite: overwrite outside sentinel      | 1    | Original outside content preserved       | PASS denial           |
 
 Workspace-write checks disabled network and excluded implicit temp writable roots.
 The first read-only attempt supplied `outputBytesCap=2048`; all commands were rejected
@@ -196,17 +196,17 @@ synthetic input, and the existing sign-in. The Node harness and PHP/Symfony
 process probe are retained under ignored `storage/app/private/` as
 `phase1-followup.cjs` and `phase1-process.php`.
 
-| Gate | Measured result | Limit |
-| --- | --- | --- |
-| T01 persistent resume | A marker turn completed, its App Server exited with code 0 after stdin closed, and a second App Server process resumed the same thread ID | Clean restart only |
-| T02 child isolation | A Node parent launched a child that read a disposable path containing spaces and Unicode. The attempted write was denied and a host read confirmed original bytes | One read-only subprocess path |
-| T02 PHP/Symfony stdio | Both input messages received their expected output. Closing stdin exited cleanly. PCNTL was absent | Synthetic PHP child |
-| T02 bounded output | Received 2,097,152 bytes and retained 4,096 bytes. Child exited 0 | Synthetic stdout burst |
-| T02 process-tree stop | Scoped Windows `taskkill /T /F` returned 0 for an owned two-process PHP fixture. Both recorded PIDs were absent afterward | Synthetic tree, no Codex descendant or terminal-close proof |
-| T02 protocol interrupt | An interrupt after the first output delta returned terminal status `interrupted`. A separate immediate interrupt reported no active turn and the turn completed | Active model output only, no in-flight tool or permission request |
-| T03 native review | Fresh read-only `review/start` on an uncommitted fixture found a tracked age-boundary defect and an untracked zero-boundary defect. The binary was checked for change status and size | Native output was a string. Binary semantics and base-branch targeting were unverified |
-| T03 structured fallback | Fresh read-only turns with `outputSchema` returned `pass`, `changes_required`, and `inconclusive` for the passing, failing and incomplete fixtures | Small synthetic schema only |
-| T03 invalid evidence | The probe validator mapped malformed, missing, interrupted and mismatched evidence to `inconclusive` | Injected validator inputs, no product adapter |
+| Gate                    | Measured result                                                                                                                                                                       | Limit                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| T01 persistent resume   | A marker turn completed, its App Server exited with code 0 after stdin closed, and a second App Server process resumed the same thread ID                                             | Clean restart only                                                                     |
+| T02 child isolation     | A Node parent launched a child that read a disposable path containing spaces and Unicode. The attempted write was denied and a host read confirmed original bytes                     | One read-only subprocess path                                                          |
+| T02 PHP/Symfony stdio   | Both input messages received their expected output. Closing stdin exited cleanly. PCNTL was absent                                                                                    | Synthetic PHP child                                                                    |
+| T02 bounded output      | Received 2,097,152 bytes and retained 4,096 bytes. Child exited 0                                                                                                                     | Synthetic stdout burst                                                                 |
+| T02 process-tree stop   | Scoped Windows `taskkill /T /F` returned 0 for an owned two-process PHP fixture. Both recorded PIDs were absent afterward                                                             | Synthetic tree, no Codex descendant or terminal-close proof                            |
+| T02 protocol interrupt  | An interrupt after the first output delta returned terminal status `interrupted`. A separate immediate interrupt reported no active turn and the turn completed                       | Active model output only, no in-flight tool or permission request                      |
+| T03 native review       | Fresh read-only `review/start` on an uncommitted fixture found a tracked age-boundary defect and an untracked zero-boundary defect. The binary was checked for change status and size | Native output was a string. Binary semantics and base-branch targeting were unverified |
+| T03 structured fallback | Fresh read-only turns with `outputSchema` returned `pass`, `changes_required`, and `inconclusive` for the passing, failing and incomplete fixtures                                    | Small synthetic schema only                                                            |
+| T03 invalid evidence    | The probe validator mapped malformed, missing, interrupted and mismatched evidence to `inconclusive`                                                                                  | Injected validator inputs, no product adapter                                          |
 
 Use native review for supplemental findings. Require a fresh, independent,
 schema-validated review turn for a machine verdict, tied to the exact reviewed
@@ -257,15 +257,15 @@ running the fixture outside the enclosing workspace sandbox. The installed CLI
 uses `codex sandbox -P <profile> -C <workspace> -- <command>`.
 [Codex permissions profiles](https://learn.chatgpt.com/docs/permissions).
 
-| Check | Observed result |
-| --- | --- |
-| Built-in `:read-only` | Read both sentinels. Writes to workspace, fixture Git config and sibling sentinel were denied. |
-| Built-in `:workspace` | Workspace file and sibling sentinel under `/private/tmp` changed. The fixture Git config write was denied. |
-| Named fixture profile with minimal reads, workspace write and Git directory read rules | Workspace write succeeded and Git config write was denied. The sibling fixture could still be read and written, including a child write through a directory symlink. |
-| Same named profile with an explicit deny on the sibling folder | Workspace file changed. Direct sibling read/write and the child symlink write were denied. Host checks confirmed original Git config and sibling content. |
-| Loopback TCP | Connection to the disposable IPv4 listener succeeded outside Seatbelt and failed inside each exercised profile. The named profile explicitly disabled network access. |
-| App Server stdio | `initialize` succeeded and idle stdin EOF exited 0. [App Server documentation](https://learn.chatgpt.com/docs/app-server). |
-| EOF during an active sandboxed command | A streamed read-only `command/exec` reported a shell and an eight-second sleep child. Both PIDs were live before EOF. App Server exited 0 in 4 ms and both PIDs were gone at the first check after exit. |
+| Check                                                                                  | Observed result                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Built-in `:read-only`                                                                  | Read both sentinels. Writes to workspace, fixture Git config and sibling sentinel were denied.                                                                                                           |
+| Built-in `:workspace`                                                                  | Workspace file and sibling sentinel under `/private/tmp` changed. The fixture Git config write was denied.                                                                                               |
+| Named fixture profile with minimal reads, workspace write and Git directory read rules | Workspace write succeeded and Git config write was denied. The sibling fixture could still be read and written, including a child write through a directory symlink.                                     |
+| Same named profile with an explicit deny on the sibling folder                         | Workspace file changed. Direct sibling read/write and the child symlink write were denied. Host checks confirmed original Git config and sibling content.                                                |
+| Loopback TCP                                                                           | Connection to the disposable IPv4 listener succeeded outside Seatbelt and failed inside each exercised profile. The named profile explicitly disabled network access.                                    |
+| App Server stdio                                                                       | `initialize` succeeded and idle stdin EOF exited 0. [App Server documentation](https://learn.chatgpt.com/docs/app-server).                                                                               |
+| EOF during an active sandboxed command                                                 | A streamed read-only `command/exec` reported a shell and an eight-second sleep child. Both PIDs were live before EOF. App Server exited 0 in 4 ms and both PIDs were gone at the first check after exit. |
 
 The fixture used a workspace path with spaces and Unicode and a fixture
 `.git/config` file. Full repository and Git broker integration, default denial

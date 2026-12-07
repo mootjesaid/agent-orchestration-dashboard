@@ -188,3 +188,18 @@ read and loopback access on Windows, inherited MCP exposure under a shared
 macOS Codex home, and surviving subprocesses after macOS App Server was
 abruptly stopped. The executor gate and native release acceptance remain
 blocked. Later implementation or remediation needs separate scope approval.
+
+## T04 native starter baseline (2026-12-07)
+
+The user approved existing-starter baseline checks and documentation while the T02
+gates remain in place. See tasks/T04.md for native startup and shutdown. On macOS,
+locked PHP platform requirements passed and an HTTP-only smoke check passed.
+The user then approved npm ci and Q08. The locked install, frontend build and
+TypeScript check passed. All 40 focused Auth, Settings and Dashboard tests passed
+with 145 assertions after building assets on macOS. Combined development startup
+and shutdown were verified with PHP 8.5.12 and disposable SQLite. The repository
+formatting check initially flagged 31 Markdown files and passed after formatting.
+Independent native review found a missing PATH verification step, which the T04
+startup instructions now include. Windows acceptance remains open. Q08 uses
+starter sign-in with one explicitly provisioned local account. Registration changes belong in a separate auth task (D18).
+No application code, manifests, lockfiles or auth configuration changed.

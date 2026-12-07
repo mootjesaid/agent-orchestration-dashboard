@@ -31,7 +31,7 @@ to it under the system temporary directory.
 
 ## Phase 2 — durable local foundation
 
-- [T04](../tasks/T04.md): existing starter/native development baseline.
+- [T04](../tasks/T04.md): macOS build, focused tests and startup verified. Q08 resolved. Repository checks passed. Windows acceptance remains open.
 - [T05](../tasks/T05.md): durable state and guarded transitions.
 - [T06](../tasks/T06.md): command journal, outbox, leases and deduplication.
 - [T07](../tasks/T07.md): stdio adapter and role-session lifecycle.

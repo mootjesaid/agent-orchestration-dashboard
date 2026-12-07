@@ -20,37 +20,37 @@ this documentation phase. See [decisions](DECISIONS.md) for remaining choices.
 
 ## Actors and responsibilities
 
-| Actor | Owns | Restrictions |
-| --- | --- | --- |
-| User | Requirements, plan approval, sensitive permissions, optional commit approval | Can pause/cancel; approval is explicit and auditable |
-| Laravel engine | Valid transitions, task graph, session lifecycle, permissions, retries, concurrency, persistence, Git | AI suggestions never bypass its guards |
-| Orchestrator AI | Understand request, inspect context, clarify, decide research, evaluate plans, assign work, route corrections, report | Never implements application code or grants its own permissions |
-| Planner AI | Read-only research and structured plan | No project-file writes, implementation, setup scripts or mutating MCP tools |
-| Executor AI | Implement assigned approved tasks, report evidence | No scope expansion, protected-branch work, unauthorized Git writes or delegation |
-| Reviewer AI | Independent requirements/diff/test review with evidence | Cannot correct code or approve its own implementation |
+| Actor           | Owns                                                                                                                  | Restrictions                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| User            | Requirements, plan approval, sensitive permissions, optional commit approval                                          | Can pause/cancel; approval is explicit and auditable                             |
+| Laravel engine  | Valid transitions, task graph, session lifecycle, permissions, retries, concurrency, persistence, Git                 | AI suggestions never bypass its guards                                           |
+| Orchestrator AI | Understand request, inspect context, clarify, decide research, evaluate plans, assign work, route corrections, report | Never implements application code or grants its own permissions                  |
+| Planner AI      | Read-only research and structured plan                                                                                | No project-file writes, implementation, setup scripts or mutating MCP tools      |
+| Executor AI     | Implement assigned approved tasks, report evidence                                                                    | No scope expansion, protected-branch work, unauthorized Git writes or delegation |
+| Reviewer AI     | Independent requirements/diff/test review with evidence                                                               | Cannot correct code or approve its own implementation                            |
 
 ## Functional requirements and acceptance criteria
 
 Stable IDs below must appear in implementation tasks and final release verification.
 
-| ID | Requirement | Acceptance criterion |
-| --- | --- | --- |
-| FR01 | Register multiple local repositories | Canonical repository identity, path and base branch are verified; invalid/outside-root paths fail; user changes are preserved |
-| FR02 | Conversational request and clarification | Persist idea, replies, decisions and unresolved questions; inspect available context before asking; user can amend requirements |
-| FR03 | Applicable project instructions | Capture AGENTS/overrides, CLAUDE and relevant project rules/skills with path, scope and content hash; surface conflicts; changed instructions invalidate stale context |
-| FR04 | Necessary research only | Record why research was needed, official sources and date; reuse valid findings; do not launch duplicate research agents |
-| FR05 | Strict read-only Planner | Enforced denial of project writes through file tools, shell and MCP; return all required plan fields; invalid output cannot advance workflow |
-| FR06 | Explicit approved plan | Show requirements, acceptance criteria, diff scope, tasks, dependencies, risks, tests and resources; execution cannot begin without approval of the displayed immutable revision |
-| FR07 | Controlled execution | One executor by default; tasks receive the approved context; dependency, model/effort, workspace and budget policies enforced server-side |
-| FR08 | Independent review and correction | Fresh reviewer sees original requirements, approved plan, full relevant diff and test evidence; findings have severity/evidence; fixes trigger new tests/review |
-| FR09 | Safe branch/worktree workflow | Every development task has a feature branch; own worktree by default; main/develop never edited; dirty user work and external repository changes cannot be silently overwritten |
-| FR10 | Optional commit | OFF waits for explicit commit approval; ON still requires a valid review and tests; human-review-required forces human approval; record exact commit and evidence; never auto push/merge/deploy |
-| FR11 | Permissions and audit | Plan approval, tool escalation and commit approval are distinct; sensitive/destructive requests show exact scope; stale/denied requests cannot execute |
-| FR12 | Sessions and controls | Show role, task, thread/turn, model/effort, status and tool activity; support start, interrupt, reconciled resume and terminate without fabricated success |
-| FR13 | Real-time dashboard and history | Durable ordered timeline; reconnect catches up from stored events; complete clarification/approval/review/history accessible without raw stream dependence |
-| FR14 | Usage and limits | Record reported usage without double counting; show estimate provenance and unknown values; enforce bounded concurrency and best-effort token/time limits |
-| FR15 | Recovery | Restart during planning, execution, pending permissions, tests or commit yields a reconciled safe state without duplicate mutation or invented approval |
-| FR16 | Cross-platform local operation | Supported end-to-end workflow, sandbox-denial and process cleanup scenarios pass on native Windows and macOS |
+| ID   | Requirement                              | Acceptance criterion                                                                                                                                                                            |
+| ---- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR01 | Register multiple local repositories     | Canonical repository identity, path and base branch are verified; invalid/outside-root paths fail; user changes are preserved                                                                   |
+| FR02 | Conversational request and clarification | Persist idea, replies, decisions and unresolved questions; inspect available context before asking; user can amend requirements                                                                 |
+| FR03 | Applicable project instructions          | Capture AGENTS/overrides, CLAUDE and relevant project rules/skills with path, scope and content hash; surface conflicts; changed instructions invalidate stale context                          |
+| FR04 | Necessary research only                  | Record why research was needed, official sources and date; reuse valid findings; do not launch duplicate research agents                                                                        |
+| FR05 | Strict read-only Planner                 | Enforced denial of project writes through file tools, shell and MCP; return all required plan fields; invalid output cannot advance workflow                                                    |
+| FR06 | Explicit approved plan                   | Show requirements, acceptance criteria, diff scope, tasks, dependencies, risks, tests and resources; execution cannot begin without approval of the displayed immutable revision                |
+| FR07 | Controlled execution                     | One executor by default; tasks receive the approved context; dependency, model/effort, workspace and budget policies enforced server-side                                                       |
+| FR08 | Independent review and correction        | Fresh reviewer sees original requirements, approved plan, full relevant diff and test evidence; findings have severity/evidence; fixes trigger new tests/review                                 |
+| FR09 | Safe branch/worktree workflow            | Every development task has a feature branch; own worktree by default; main/develop never edited; dirty user work and external repository changes cannot be silently overwritten                 |
+| FR10 | Optional commit                          | OFF waits for explicit commit approval; ON still requires a valid review and tests; human-review-required forces human approval; record exact commit and evidence; never auto push/merge/deploy |
+| FR11 | Permissions and audit                    | Plan approval, tool escalation and commit approval are distinct; sensitive/destructive requests show exact scope; stale/denied requests cannot execute                                          |
+| FR12 | Sessions and controls                    | Show role, task, thread/turn, model/effort, status and tool activity; support start, interrupt, reconciled resume and terminate without fabricated success                                      |
+| FR13 | Real-time dashboard and history          | Durable ordered timeline; reconnect catches up from stored events; complete clarification/approval/review/history accessible without raw stream dependence                                      |
+| FR14 | Usage and limits                         | Record reported usage without double counting; show estimate provenance and unknown values; enforce bounded concurrency and best-effort token/time limits                                       |
+| FR15 | Recovery                                 | Restart during planning, execution, pending permissions, tests or commit yields a reconciled safe state without duplicate mutation or invented approval                                         |
+| FR16 | Cross-platform local operation           | Supported end-to-end workflow, sandbox-denial and process cleanup scenarios pass on native Windows and macOS                                                                                    |
 
 ## User experience
 
